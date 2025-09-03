@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Converter Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        success: {
+                            50: '#ecfdf5',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="h-full bg-gradient-to-br from-slate-50 to-slate-100">
+    <div id="app" class="min-h-full">
+        <!-- Navigation -->
+        <nav class="bg-white shadow-sm border-b">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 flex items-center">
+                            <i class="fas fa-file-pdf text-2xl text-primary-600 mr-3"></i>
+                            <h1 class="text-xl font-bold text-gray-900">PDF Converter Pro</h1>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-sm text-gray-500">Interface Web Moderne</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Contenu principal -->
+        <main class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
+            <!-- En-tête -->
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900 sm:text-4xl">
+                    Convertissez vos PDF en images
+                </h2>
+                <p class="mt-4 text-lg text-gray-600">
+                    Interface moderne avec HTML, CSS, Tailwind et Python
+                </p>
+            </div>
+
+            <!-- Vérification des dépendances -->
+            <div id="dependency-check" class="mb-8">
+                <div class="flex items-center justify-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                    <span class="ml-3 text-gray-600">Vérification du système...</span>
+                </div>
+            </div>
+
+            <!-- Alerte dépendances manquantes -->
+            <div id="missing-deps" class="hidden mb-8">
+                <div class="rounded-md bg-red-50 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-triangle text-red-400"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-red-800">
+                                Dépendances manquantes
+                            </h3>
+                            <div class="mt-2 text-sm text-red-700">
+                                <p>Le module <code class="bg-red-100 px-1 rounded">pdf2image</code> n'est pas installé.</p>
+                                <p class="mt-2">Pour l'installer :</p>
+                                <pre class="mt-2 bg-red-100 p-2 rounded text-xs"><code>pip install pdf2image pillow
+brew install poppler  # macOS</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interface principale -->
+            <div id="main-interface" class="hidden">
+                <!-- Card principale -->
+                <div class="bg-white shadow-xl rounded-2xl overflow-hidden">
+                    <!-- Étape 1: Upload -->
+                    <div class="p-8 border-b border-gray-200">
+                        <div class="flex items-center mb-6">
+                            <div class="flex-shrink-0">
+                                <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-upload text-primary-600"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-medium text-gray-900">1. Sélectionnez votre PDF</h3>
+                                <p class="text-sm text-gray-500">Glissez-déposez ou cliquez pour choisir</p>
+                            </div>
+                        </div>
+
+                        <!-- Zone de drop -->
+                        <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary-400 transition-colors cursor-pointer group">
+                            <div id="drop-content">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 group-hover:text-primary-500 transition-colors"></i>
+                                <div class="mt-4">
+                                    <p class="text-lg font-medium text-gray-900">Glissez votre PDF ici</p>
+                                    <p class="text-sm text-gray-500 mt-1">ou cliquez pour parcourir</p>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-4">PDF • Max 100MB</p>
+                            </div>
+                        </div>
+
+                        <!-- Fichier sélectionné -->
+                        <div id="selected-file" class="hidden mt-6">
+                            <div class="flex items-center p-4 bg-success-50 rounded-lg border border-success-200">
+                                <i class="fas fa-file-pdf text-2xl text-success-600"></i>
+                                <div class="ml-3 flex-1">
+                                    <p id="file-name" class="text-sm font-medium text-success-900"></p>
+                                    <p id="file-size" class="text-xs text-success-600"></p>
+                                </div>
+                                <button id="remove-file" class="text-success-600 hover:text-success-800">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="file" id="file-input" accept=".pdf" class="hidden">
+                    </div>
+
+                    <!-- Étape 2: Configuration -->
+                    <div id="config-section" class="p-8 border-b border-gray-200 hidden">
+                        <div class="flex items-center mb-6">
+                            <div class="flex-shrink-0">
+                                <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-cogs text-primary-600"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-medium text-gray-900">2. Configurez la conversion</h3>
+                                <p class="text-sm text-gray-500">Choisissez le format et la qualité</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Format -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">Format de sortie</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-format="PNG" class="format-btn px-3 py-2 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-primary-50 hover:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all active">
+                                        <i class="fas fa-image mr-1"></i> PNG
+                                    </button>
+                                    <button type="button" data-format="JPEG" class="format-btn px-3 py-2 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-primary-50 hover:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all">
+                                        <i class="fas fa-image mr-1"></i> JPEG
+                                    </button>
+                                    <button type="button" data-format="TIFF" class="format-btn px-3 py-2 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-primary-50 hover:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all">
+                                        <i class="fas fa-image mr-1"></i> TIFF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Qualité DPI -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">
+                                    Qualité (<span id="dpi-value">300</span> DPI)
+                                </label>
+                                <input type="range" id="dpi-slider" min="72" max="600" value="300" 
+                                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>Web (72)</span>
+                                    <span>Standard (300)</span>
+                                    <span>Print (600)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Étape 3: Conversion -->
+                    <div id="convert-section" class="p-8 hidden">
+                        <div class="flex items-center mb-6">
+                            <div class="flex-shrink-0">
+                                <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-magic text-primary-600"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-medium text-gray-900">3. Lancer la conversion</h3>
+                                <p class="text-sm text-gray-500">Transformation de votre PDF en images</p>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button id="convert-btn" class="bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold py-4 px-8 rounded-xl transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 shadow-lg">
+                                <i class="fas fa-rocket mr-2"></i>
+                                Convertir PDF
+                            </button>
+                        </div>
+
+                        <!-- Progression -->
+                        <div id="progress-section" class="mt-8 hidden">
+                            <div class="mb-4">
+                                <div class="flex justify-between text-sm font-medium text-gray-700">
+                                    <span id="progress-text">Conversion en cours...</span>
+                                    <span id="progress-percent">0%</span>
+                                </div>
+                                <div class="mt-1 overflow-hidden rounded-full bg-gray-200">
+                                    <div id="progress-bar" class="h-2 bg-gradient-to-r from-primary-600 to-primary-700 transition-all duration-500 ease-out" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Résultats -->
+                        <div id="results-section" class="mt-8 hidden">
+                            <div class="text-center mb-6">
+                                <div class="inline-flex items-center px-4 py-2 bg-success-100 text-success-800 rounded-full">
+                                    <i class="fas fa-check-circle mr-2"></i>
+                                    <span id="success-message">Conversion réussie!</span>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-center space-x-4">
+                                <button id="download-btn" class="bg-success-600 hover:bg-success-700 text-white font-medium py-2 px-6 rounded-lg transition-colors">
+                                    <i class="fas fa-download mr-2"></i>
+                                    Télécharger ZIP
+                                </button>
+                                <button id="new-conversion-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg transition-colors">
+                                    <i class="fas fa-plus mr-2"></i>
+                                    Nouvelle conversion
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-16 bg-white border-t border-gray-200">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+                <div class="text-center text-sm text-gray-500">
+                    <p>PDF Converter Pro - Interface moderne avec Python, Flask, HTML5, CSS3 et Tailwind CSS</p>
+                    <p class="mt-2">
+                        <i class="fas fa-code text-primary-500"></i>
+                        Développé avec ❤️ par Serigne Bassirou Thiane pour une expérience utilisateur exceptionnelle
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Script JavaScript -->
+    <script>
+        class PDFConverter {
+            constructor() {
+                this.conversionId = null;
+                this.selectedFile = null;
+                this.format = 'PNG';
+                this.dpi = 300;
+                
+                this.init();
+            }
+            
+            init() {
+                this.checkDependencies();
+                this.setupEventListeners();
+            }
+            
+            async checkDependencies() {
+                try {
+                    const response = await fetch('/api/check-dependencies');
+                    const data = await response.json();
+                    
+                    if (data.pdf2image_available) {
+                        document.getElementById('dependency-check').classList.add('hidden');
+                        document.getElementById('main-interface').classList.remove('hidden');
+                    } else {
+                        document.getElementById('dependency-check').classList.add('hidden');
+                        document.getElementById('missing-deps').classList.remove('hidden');
+                    }
+                } catch (error) {
+                    console.error('Erreur lors de la vérification:', error);
+                    this.showAlert('Erreur de connexion au serveur', 'error');
+                }
+            }
+            
+            setupEventListeners() {
+                const dropZone = document.getElementById('drop-zone');
+                const fileInput = document.getElementById('file-input');
+                const convertBtn = document.getElementById('convert-btn');
+                const downloadBtn = document.getElementById('download-btn');
+                const newConversionBtn = document.getElementById('new-conversion-btn');
+                const removeFileBtn = document.getElementById('remove-file');
+                const dpiSlider = document.getElementById('dpi-slider');
+                
+                // Drag & Drop
+                dropZone.addEventListener('click', () => fileInput.click());
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('border-primary-400', 'bg-primary-50');
+                });
+                dropZone.addEventListener('dragleave', (e) => {
+                    if (!dropZone.contains(e.relatedTarget)) {
+                        dropZone.classList.remove('border-primary-400', 'bg-primary-50');
+                    }
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('border-primary-400', 'bg-primary-50');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        this.handleFile(files[0]);
+                    }
+                });
+                
+                // File input
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.handleFile(e.target.files[0]);
+                    }
+                });
+                
+                // Format buttons
+                document.querySelectorAll('.format-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.format-btn').forEach(b => {
+                            b.classList.remove('active', 'bg-primary-100', 'border-primary-400', 'text-primary-700');
+                        });
+                        btn.classList.add('active', 'bg-primary-100', 'border-primary-400', 'text-primary-700');
+                        this.format = btn.dataset.format;
+                    });
+                });
+                
+                // DPI Slider
+                dpiSlider.addEventListener('input', (e) => {
+                    this.dpi = parseInt(e.target.value);
+                    document.getElementById('dpi-value').textContent = this.dpi;
+                });
+                
+                // Buttons
+                convertBtn.addEventListener('click', () => this.convertPDF());
+                downloadBtn.addEventListener('click', () => this.downloadFiles());
+                newConversionBtn.addEventListener('click', () => this.resetInterface());
+                removeFileBtn.addEventListener('click', () => this.removeFile());
+            }
+            
+            handleFile(file) {
+                if (file.type !== 'application/pdf') {
+                    this.showAlert('Veuillez sélectionner un fichier PDF valide', 'error');
+                    return;
+                }
+                
+                if (file.size > 100 * 1024 * 1024) { // 100MB
+                    this.showAlert('Le fichier est trop volumineux (max 100MB)', 'error');
+                    return;
+                }
+                
+                this.selectedFile = file;
+                this.updateFileDisplay();
+                this.uploadFile();
+            }
+            
+            updateFileDisplay() {
+                const fileName = document.getElementById('file-name');
+                const fileSize = document.getElementById('file-size');
+                const selectedFile = document.getElementById('selected-file');
+                const dropZone = document.getElementById('drop-zone');
+                
+                fileName.textContent = this.selectedFile.name;
+                fileSize.textContent = this.formatFileSize(this.selectedFile.size);
+                
+                selectedFile.classList.remove('hidden');
+                dropZone.classList.add('hidden');
+                
+                // Afficher les sections suivantes avec animation
+                setTimeout(() => {
+                    document.getElementById('config-section').classList.remove('hidden');
+                }, 300);
+                setTimeout(() => {
+                    document.getElementById('convert-section').classList.remove('hidden');
+                }, 600);
+            }
+            
+            async uploadFile() {
+                const formData = new FormData();
+                formData.append('file', this.selectedFile);
+                
+                this.showAlert('Upload en cours...', 'info');
+                
+                try {
+                    const response = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.conversionId = data.conversion_id;
+                        this.showAlert('Fichier uploadé avec succès!', 'success');
+                    } else {
+                        this.showAlert(data.error || 'Erreur lors de l\'upload', 'error');
+                    }
+                } catch (error) {
+                    console.error('Erreur upload:', error);
+                    this.showAlert('Erreur réseau lors de l\'upload', 'error');
+                }
+            }
+            
+            async convertPDF() {
+                if (!this.conversionId) {
+                    this.showAlert('Veuillez d\'abord uploader un fichier', 'error');
+                    return;
+                }
+                
+                const convertBtn = document.getElementById('convert-btn');
+                const progressSection = document.getElementById('progress-section');
+                const progressBar = document.getElementById('progress-bar');
+                const progressText = document.getElementById('progress-text');
+                const progressPercent = document.getElementById('progress-percent');
+                
+                // UI feedback
+                convertBtn.disabled = true;
+                convertBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Conversion en cours...';
+                progressSection.classList.remove('hidden');
+                
+                // Simulation de progression
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 20;
+                    if (progress > 90) progress = 90;
+                    progressBar.style.width = progress + '%';
+                    progressPercent.textContent = Math.round(progress) + '%';
+                    
+                    if (progress < 30) {
+                        progressText.textContent = 'Analyse du PDF...';
+                    } else if (progress < 60) {
+                        progressText.textContent = 'Conversion des pages...';
+                    } else if (progress < 90) {
+                        progressText.textContent = 'Optimisation des images...';
+                    }
+                }, 300);
+                
+                try {
+                    const response = await fetch('/api/convert', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            conversion_id: this.conversionId,
+                            format: this.format,
+                            dpi: this.dpi
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    clearInterval(progressInterval);
+                    
+                    if (data.success) {
+                        // Compléter la progression
+                        progressBar.style.width = '100%';
+                        progressPercent.textContent = '100%';
+                        progressText.textContent = 'Conversion terminée!';
+                        
+                        this.showAlert('Conversion réussie!', 'success');
+                        
+                        setTimeout(() => {
+                            this.showResults(data);
+                        }, 1000);
+                    } else {
+                        this.showAlert(data.error || 'Erreur lors de la conversion', 'error');
+                        this.resetConvertButton();
+                    }
+                    
+                } catch (error) {
+                    clearInterval(progressInterval);
+                    console.error('Erreur conversion:', error);
+                    this.showAlert('Erreur réseau lors de la conversion', 'error');
+                    this.resetConvertButton();
+                }
+            }
+            
+            resetConvertButton() {
+                const convertBtn = document.getElementById('convert-btn');
+                convertBtn.disabled = false;
+                convertBtn.innerHTML = '<i class="fas fa-rocket mr-2"></i>Convertir PDF';
+            }
+            
+            showResults(data) {
+                const resultsSection = document.getElementById('results-section');
+                const successMessage = document.getElementById('success-message');
+                
+                successMessage.textContent = `${data.total_pages} page${data.total_pages > 1 ? 's' : ''} convertie${data.total_pages > 1 ? 's' : ''} en ${this.format}!`;
+                resultsSection.classList.remove('hidden');
+                
+                // Scroll vers les résultats
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            async downloadFiles() {
+                if (!this.conversionId) return;
+                
+                const downloadBtn = document.getElementById('download-btn');
+                const originalText = downloadBtn.innerHTML;
+                
+                downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Préparation...';
+                downloadBtn.disabled = true;
+                
+                try {
+                    const response = await fetch(`/api/download/${this.conversionId}`);
+                    
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `images_converties_${new Date().toISOString().slice(0,10)}.zip`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        this.showAlert('Téléchargement démarré!', 'success');
+                    } else {
+                        this.showAlert('Erreur lors du téléchargement', 'error');
+                    }
+                } catch (error) {
+                    console.error('Erreur téléchargement:', error);
+                    this.showAlert('Erreur réseau lors du téléchargement', 'error');
+                } finally {
+                    downloadBtn.innerHTML = originalText;
+                    downloadBtn.disabled = false;
+                }
+            }
+            
+            async resetInterface() {
+                // Nettoyer les fichiers temporaires
+                if (this.conversionId) {
+                    try {
+                        await fetch(`/api/cleanup/${this.conversionId}`, { method: 'DELETE' });
+                    } catch (error) {
+                        console.error('Erreur lors du nettoyage:', error);
+                    }
+                }
+                
+                // Reset des variables
+                this.conversionId = null;
+                this.selectedFile = null;
+                this.format = 'PNG';
+                this.dpi = 300;
+                
+                // Reset de l'interface
+                document.getElementById('selected-file').classList.add('hidden');
+                document.getElementById('drop-zone').classList.remove('hidden');
+                document.getElementById('config-section').classList.add('hidden');
+                document.getElementById('convert-section').classList.add('hidden');
+                document.getElementById('progress-section').classList.add('hidden');
+                document.getElementById('results-section').classList.add('hidden');
+                
+                // Reset du bouton convert
+                this.resetConvertButton();
+                
+                // Reset des formats
+                document.querySelectorAll('.format-btn').forEach(btn => {
+                    btn.classList.remove('active', 'bg-primary-100', 'border-primary-400', 'text-primary-700');
+                });
+                document.querySelector('[data-format="PNG"]').classList.add('active', 'bg-primary-100', 'border-primary-400', 'text-primary-700');
+                
+                // Reset du slider DPI
+                document.getElementById('dpi-slider').value = 300;
+                document.getElementById('dpi-value').textContent = '300';
+                
+                // Reset du file input
+                document.getElementById('file-input').value = '';
+                
+                // Scroll vers le haut
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                
+                this.showAlert('Interface réinitialisée', 'info');
+            }
+            
+            removeFile() {
+                this.resetInterface();
+            }
+            
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            showAlert(message, type = 'info') {
+                // Créer une notification toast moderne
+                const toast = document.createElement('div');
+                toast.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm transform transition-all duration-500 translate-x-full`;
+                
+                if (type === 'success') {
+                    toast.className += ' bg-green-50 border border-green-200 text-green-800';
+                    toast.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            <span class="font-medium">${message}</span>
+                        </div>
+                    `;
+                } else if (type === 'error') {
+                    toast.className += ' bg-red-50 border border-red-200 text-red-800';
+                    toast.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+                            <span class="font-medium">${message}</span>
+                        </div>
+                    `;
+                } else if (type === 'warning') {
+                    toast.className += ' bg-yellow-50 border border-yellow-200 text-yellow-800';
+                    toast.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fas fa-exclamation-triangle text-yellow-500 mr-2"></i>
+                            <span class="font-medium">${message}</span>
+                        </div>
+                    `;
+                } else {
+                    toast.className += ' bg-blue-50 border border-blue-200 text-blue-800';
+                    toast.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                            <span class="font-medium">${message}</span>
+                        </div>
+                    `;
+                }
+                
+                document.body.appendChild(toast);
+                
+                // Animation d'entrée
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-x-full');
+                });
+                
+                // Auto-suppression
+                setTimeout(() => {
+                    toast.classList.add('translate-x-full');
+                    setTimeout(() => {
+                        if (document.body.contains(toast)) {
+                            document.body.removeChild(toast);
+                        }
+                    }, 500);
+                }, 4000);
+            }
+        }
+        
+        // Initialiser l'application quand le DOM est chargé
+        document.addEventListener('DOMContentLoaded', () => {
+            new PDFConverter();
+            
+            // Ajouter quelques animations au chargement
+            setTimeout(() => {
+                document.querySelectorAll('.animate-on-load').forEach(el => {
+                    el.classList.add('animate-fade-in');
+                });
+            }, 100);
+        });
+        
+        // Animations additionnelles
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-slide-up');
+                }
+            });
+        }, observerOptions);
+        
+        // Observer les éléments pour les animations
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.card, .step-section').forEach(el => {
+                observer.observe(el);
+            });
+        });
+    </script>
+
+    <!-- Styles personnalisés -->
+    <style>
+        /* Slider personnalisé */
+        .slider {
+            background: linear-gradient(to right, #e2e8f0 0%, #6366f1 50%, #e2e8f0 100%);
+        }
+        
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
+            transition: all 0.2s ease;
+        }
+        
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 12px rgba(79, 70, 229, 0.4);
+        }
+        
+        .slider::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
+        }
+        
+        /* Format buttons active state */
+        .format-btn.active {
+            background-color: rgb(238 242 255 / 1) !important;
+            border-color: rgb(165 180 252 / 1) !important;
+            color: rgb(67 56 202 / 1) !important;
+        }
+        
+        /* Animations personnalisées */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .8;
+            }
+        }
+        
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(-25%);
+                animation-timing-function: cubic-bezier(0.8,0,1,1);
+            }
+            50% {
+                transform: none;
+                animation-timing-function: cubic-bezier(0,0,0.2,1);
+            }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        
+        .animate-slide-up {
+            animation: slideUp 0.8s ease-out forwards;
+        }
+        
+        /* Drag and drop effects */
+        #drop-zone.drag-over {
+            border-color: #6366f1 !important;
+            background-color: rgb(238 242 255 / 0.5) !important;
+            transform: scale(1.02);
+        }
+        
+        /* Button hover effects */
+        .hover-lift {
+            transition: all 0.2s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Progress bar animation */
+        #progress-bar {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6, #6366f1);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+        
+        /* Toast notifications */
+        .toast-enter {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        
+        .toast-show {
+            transform: translateX(0);
+            opacity: 1;
+            transition: all 0.3s ease-out;
+        }
+        
+        .toast-exit {
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease-in;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 640px) {
+            .grid-cols-3 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+                gap: 0.75rem;
+            }
+            
+            #drop-zone {
+                padding: 2rem 1rem;
+            }
+            
+            .text-3xl {
+                font-size: 1.875rem;
+                line-height: 2.25rem;
+            }
+        }
+        
+        /* Loading spinner */
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Card shadow effects */
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: box-shadow 0.3s ease;
+        }
+        
+        .card-shadow:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* Success checkmark animation */
+        .checkmark {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: block;
+            stroke-width: 2;
+            stroke: #10b981;
+            stroke-miterlimit: 10;
+            animation: checkmark 0.6s ease-in-out;
+        }
+        
+        @keyframes checkmark {
+            0% {
+                stroke-dasharray: 0 50;
+                stroke-dashoffset: 0;
+            }
+            100% {
+                stroke-dasharray: 50 50;
+                stroke-dashoffset: -50;
+            }
+        }
+        
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Focus states */
+        .focus-ring:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            border-color: #6366f1;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</body>
+</html>
